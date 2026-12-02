@@ -6,6 +6,7 @@ import {
   contactInputSchema,
   RELATIONS,
   relationLabels,
+  type Contact,
   type ContactFormValues,
   type ContactInput,
   type Relation,
@@ -14,13 +15,25 @@ import {
 /** Opciones fuera del componente: referencia estable para el Select. */
 const RELATION_OPTIONS: SelectOption<Relation>[] = RELATIONS.map((value) => ({ value, label: relationLabels[value] }));
 
-const FIELDS = ['name', 'phone', 'relation'] as const;
+const FIELDS = ['name', 'email', 'phone', 'relation'] as const;
 
-const EMPTY: ContactFormValues = { name: '', phone: '', relation: undefined as unknown as Relation };
+const EMPTY: ContactFormValues = { name: '', email: '', phone: '', relation: undefined as unknown as Relation };
+
+/** Datos de un contacto ya guardado (correo y teléfono pueden venir en null). */
+type ContactDefaults = Partial<Pick<Contact, 'name' | 'email' | 'phone' | 'relation'>>;
+
+/** null → '' para los campos de texto del formulario. */
+const toFormValues = (d?: ContactDefaults): ContactFormValues => ({
+  ...EMPTY,
+  ...(d?.name !== undefined && { name: d.name }),
+  ...(d?.relation !== undefined && { relation: d.relation }),
+  email: d?.email ?? '',
+  phone: d?.phone ?? '',
+});
 
 interface ContactFormProps {
   /** Valores iniciales (al editar). */
-  defaultValues?: Partial<ContactFormValues>;
+  defaultValues?: ContactDefaults;
   /** Debe devolver la promesa de la mutación (mutateAsync) para manejar sus errores. */
   onSubmit: (input: ContactInput) => Promise<unknown>;
   onCancel: () => void;
@@ -48,7 +61,7 @@ export function ContactForm({ defaultValues, onSubmit, onCancel, isPending, subm
     formState: { errors },
   } = useForm<ContactFormValues, unknown, ContactInput>({
     resolver: zodResolver(contactInputSchema),
-    defaultValues: { ...EMPTY, ...defaultValues },
+    defaultValues: toFormValues(defaultValues),
     // Valida al salir del campo y, después del primer error, en cada cambio.
     mode: 'onTouched',
     shouldFocusError: false,
@@ -57,7 +70,7 @@ export function ContactForm({ defaultValues, onSubmit, onCancel, isPending, subm
   const submit = handleSubmit(async (input) => {
     try {
       await onSubmit(input);
-      reset(input);
+      reset(toFormValues(input));
     } catch (error) {
       applyServerErrors(error, setError, FIELDS);
       focusFirstError();
@@ -66,7 +79,7 @@ export function ContactForm({ defaultValues, onSubmit, onCancel, isPending, subm
 
   return (
     <form ref={formRef} onSubmit={submit} noValidate aria-busy={isPending || undefined} className="form">
-      <p className="form__required-note">Todos los campos son obligatorios.</p>
+      <p className="form__required-note">Los campos marcados con * son obligatorios.</p>
 
       {/* fieldset deshabilitado mientras se guarda: bloquea todos los campos de una vez. */}
       <fieldset className="form__fieldset" disabled={isPending}>
@@ -81,13 +94,25 @@ export function ContactForm({ defaultValues, onSubmit, onCancel, isPending, subm
         />
 
         <Input
-          label="Teléfono"
+          label="Correo"
+          type="email"
+          inputMode="email"
+          autoComplete="email"
+          autoCapitalize="none"
+          spellCheck={false}
+          required
+          helperText="Aquí le llegarán tus alertas."
+          error={errors.email?.message}
+          {...register('email')}
+        />
+
+        <Input
+          label="Teléfono (opcional)"
           type="tel"
           inputMode="tel"
           autoComplete="tel"
-          required
           icon={<PhoneIcon size={20} />}
-          helperText="10 dígitos, por ejemplo 443 123 4567."
+          helperText="10 dígitos. Llamadas y avisos por WhatsApp o SMS: en proceso."
           error={errors.phone?.message}
           {...register('phone')}
         />

@@ -4,4 +4,6 @@ export const ROUTES = {
   history: '/historial',
   contacts: '/red',
   settings: '/ajustes',
+  login: '/entrar',
+  register: '/crear-cuenta',
 } as const;

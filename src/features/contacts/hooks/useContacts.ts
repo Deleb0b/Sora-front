@@ -18,12 +18,15 @@ export const sortContacts = (contacts: Contact[]) =>
 export interface ContactsSummary {
   total: number;
   available: number;
+  /** Con correo: son los que reciben las alertas. */
+  reachable: number;
   primary: Contact | null;
 }
 
 const toSummary = (contacts: Contact[]): ContactsSummary => ({
   total: contacts.length,
   available: contacts.filter((c) => c.available).length,
+  reachable: contacts.filter((c) => c.email).length,
   primary: contacts.find((c) => c.isPrimary) ?? null,
 });
 

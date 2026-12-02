@@ -23,15 +23,24 @@ npm run preview    # sirve el build en http://localhost:4173 (para probar la PWA
 ```
 
 No hace falta backend: si `VITE_API_URL` está vacía, la app usa una **API REST simulada en el navegador**
-(`src/mocks`) con latencia, errores aleatorios (503), errores de validación (400/409/422), modo sin conexión y
-cancelación con `AbortSignal`. Configuración en [`.env.example`](./.env.example).
+(`src/mocks`) con latencia, errores aleatorios (503), errores de validación (400/401/409/422), modo sin conexión y
+cancelación con `AbortSignal`. Configuración en [`.env.example`](./.env.example). Para usar la API real
+(Sora-back), pon `VITE_API_URL=http://localhost:3000` en `.env.local`.
+
+Cuentas de demostración (en la API simulada y en el seed de Sora-back):
+
+| Correo | Contraseña | Datos |
+|---|---|---|
+| `demo@sora.app` | `sora1234` | 3 contactos y 34 alertas |
+| `prueba@sora.app` | `sora1234` | cuenta vacía |
 
 Para probar errores y reversiones, en la consola del navegador (modo desarrollo):
 
 ```js
 soraMock.setFailureRate(1)   // todas las peticiones fallan
 soraMock.clearFailureRate()  // vuelve a la tasa configurada
-soraMock.reset()             // restablece los datos de demostración
+soraMock.reset()             // restablece los datos de demostración (y cierra las sesiones simuladas)
+soraMock.expireSessions()    // simula que la sesión caducó: la siguiente petición responde 401
 ```
 
 ---
@@ -40,10 +49,35 @@ soraMock.reset()             // restablece los datos de demostración
 
 | Ruta | Vista | Qué hace |
 |---|---|---|
-| `/` | Inicio | Botón SOS (mantener presionado), resumen de a quién y qué se envía, última alerta |
-| `/historial` | Historial | Alertas enviadas, agrupadas por mes, con paginación por cursor |
-| `/red` | Mi red | Contactos de emergencia: agregar, editar, marcar como principal y eliminar |
-| `/ajustes` | Ajustes | Mensaje de la alerta, compartir ubicación, avisar al 911, tiempo de pulsación |
+| `/entrar` | Entrar | Correo y contraseña; vuelve a la vista que se quería abrir |
+| `/crear-cuenta` | Crear cuenta | Nombre, correo y contraseña; la red empieza vacía |
+| `/` | Inicio | Botón SOS (mantener presionado), resumen de a quién y qué se envía, última alerta; tras enviar: «Estoy a salvo» (avisa a la red), «Llamar al 911» y «Avisar también desde mi WhatsApp» |
+| `/historial` | Historial | Alertas enviadas, agrupadas por mes, con paginación por cursor y el resultado del envío por correo |
+| `/red` | Mi red | Contactos de emergencia: agregar, editar, marcar como principal y eliminar. El **correo es obligatorio** (ahí llegan las alertas); el teléfono es opcional y sus funciones (llamadas, WhatsApp/SMS) aparecen como **«En proceso»**. Los contactos sin correo se marcan. Al agregar un contacto le llega un correo de bienvenida («X te agregó a su red»); cada tarjeta indica si ya le llegó y, si no, ofrece «Enviar invitación» |
+| `/ajustes` | Ajustes | Mensaje de la alerta, compartir ubicación, avisar al 911, tiempo de pulsación; editar nombre, correo y teléfono (opcional, va en las alertas), cerrar sesión |
+
+## Cuentas y sesión
+
+- **Token en `localStorage`** (`src/lib/auth/session.ts`): es estado del cliente, no del servidor, así que no vive
+  en TanStack Query; se lee con `useSyncExternalStore` (`useSessionToken`). Los datos de la cuenta (`/auth/me`)
+  sí son una consulta normal.
+- **`http.ts` envía `Authorization: Bearer`.** Si una petición con token responde 401, la sesión se termina y
+  la app vuelve a Entrar con el aviso «Tu sesión terminó», recordando la vista a la que se iba.
+- **Guardas del router** (`RequireAuth` / `GuestOnly`): solo miran si hay token, sin esperar al servidor, así que
+  **la app abre al instante y también sin conexión** si ya había sesión. En una emergencia no debe aparecer una
+  pantalla de Entrar.
+- **Al entrar, salir o caducar la sesión se vacía la caché** de TanStack Query: una cuenta nunca ve, ni por un
+  instante, los datos de la anterior. Por eso los formularios no navegan a mano: los guardas redirigen solos.
+- **Cerrar sesión** funciona aunque no haya conexión (se cierra en este dispositivo).
+- **Editar la cuenta** (Ajustes → Tu cuenta): el nombre se cambia directo; cambiar el correo muestra el campo
+  «Contraseña actual», porque con el correo se entra a la cuenta. Una contraseña incorrecta llega como error del
+  campo (400), nunca como 401, que cerraría la sesión.
+- **Pantalla de bienvenida** (Entrar / Crear cuenta) según el Manual de Identidad: logotipo vertical (variante B)
+  con la promesa «Tu red, siempre contigo», combinación Cálida, Coral solo en la acción principal y Violeta Voz en
+  la secundaria («Crear cuenta» / «Entrar»).
+- Las pantallas sin sesión mantienen la salida de emergencia: enlace para **llamar al 911**.
+- Accesibilidad: `autocomplete` correcto para gestores de contraseñas, opción **Mostrar contraseña**, y tras un
+  error de datos incorrectos la contraseña se vacía y recibe el foco.
 
 ---
 
@@ -185,6 +219,7 @@ src/
   app/            Punto de entrada: App, providers, router (vistas lazy) y rutas
   config/         Variables de entorno y límites de negocio
   lib/query/      QueryClient y query keys centralizadas
+  lib/auth/       Token de sesión (sin React) y useSessionToken
   services/       Capa de API sin React; http.ts normaliza errores en ApiError
   mocks/          API REST simulada en el navegador
   schemas/        Esquemas Zod (formularios, servicios y mock)
@@ -201,7 +236,11 @@ src/
 
 ## Limitaciones conocidas
 
-- La API es simulada en el navegador (datos en `localStorage`); `VITE_API_URL` permite apuntar a una API real con
-  los mismos endpoints.
-- El envío real de SMS o llamadas a contactos y autoridades queda fuera del alcance del frontend.
+- La API simulada guarda todo en `localStorage`, contraseñas incluidas en texto plano: es solo para demostración.
+  Sora-back es la API real con los mismos endpoints.
+- Todavía no hay recuperar ni cambiar contraseña.
+- Los avisos a la red los envía Sora-back **por correo**; la API simulada no envía nada. WhatsApp y SMS están
+  «en proceso». «Avisar también desde mi WhatsApp» solo abre WhatsApp con el mensaje escrito: la usuaria elige el
+  chat y pulsa Enviar.
+- Avisar a las autoridades (911) no está automatizado: la app ofrece el enlace para llamar.
 - Ver también las limitaciones de accesibilidad en [docs/ACCESIBILIDAD.md](./docs/ACCESIBILIDAD.md).

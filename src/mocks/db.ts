@@ -1,19 +1,48 @@
-import type { Contact, Settings, SosAlert } from '../types';
+import type { Contact, Settings, SosAlert, User } from '../types';
 
 /**
  * "Base de datos" de la API simulada. Se guarda en localStorage para que
  * los cambios sobrevivan a recargas. Solo contiene datos de demostración.
+ *
+ * Cuentas de demostración (las mismas que carga `npm run db:seed` en Sora-back):
+ *   demo@sora.app    / sora1234   3 contactos y 34 alertas
+ *   prueba@sora.app  / sora1234   cuenta vacía
  */
 
-const STORAGE_KEY = 'sora:mock-db:v1';
+// v3: los contactos tienen correo (obligatorio) y el teléfono es opcional.
+const STORAGE_KEY = 'sora:mock-db:v3';
 
-export interface MockDb {
+export const DEMO_PASSWORD = 'sora1234';
+
+/** Solo para la simulación en el navegador: un servidor real nunca guarda contraseñas en claro. */
+export interface MockUser extends User {
+  password: string;
+}
+
+export interface MockAccountData {
   contacts: Contact[];
   alerts: SosAlert[];
   settings: Settings;
 }
 
+export interface MockDb {
+  users: MockUser[];
+  /** token → id de la usuaria */
+  sessions: Record<string, string>;
+  /** id de la usuaria → sus datos */
+  data: Record<string, MockAccountData>;
+}
+
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
+
+export const DEFAULT_SETTINGS: Settings = {
+  alertMessage: 'Necesito ayuda. Esta es mi ubicación actual, por favor contáctame.',
+  shareLocation: true,
+  notifyAuthorities: false,
+  holdDuration: '3000',
+};
+
+export const emptyAccountData = (): MockAccountData => ({ contacts: [], alerts: [], settings: { ...DEFAULT_SETTINGS } });
 
 function seedAlerts(): SosAlert[] {
   const messages = [
@@ -34,18 +63,24 @@ function seedAlerts(): SosAlert[] {
 }
 
 function seed(): MockDb {
+  const createdAt = minutesAgo(60 * 24 * 60);
   return {
-    contacts: [
-      { id: 'c-1', name: 'Mamá', phone: '4431234567', relation: 'familia', isPrimary: true, available: true, createdAt: minutesAgo(60 * 24 * 30) },
-      { id: 'c-2', name: 'Fer López', phone: '4439876543', relation: 'amistad', isPrimary: false, available: true, createdAt: minutesAgo(60 * 24 * 12) },
-      { id: 'c-3', name: 'Ana Ruiz', phone: '4435550101', relation: 'trabajo', isPrimary: false, available: false, createdAt: minutesAgo(60 * 24 * 3) },
+    users: [
+      { id: 'u-demo', name: 'Demo Sora', email: 'demo@sora.app', password: DEMO_PASSWORD, phone: null, createdAt },
+      { id: 'u-prueba', name: 'Cuenta de prueba', email: 'prueba@sora.app', password: DEMO_PASSWORD, phone: null, createdAt },
     ],
-    alerts: seedAlerts(),
-    settings: {
-      alertMessage: 'Necesito ayuda. Esta es mi ubicación actual, por favor contáctame.',
-      shareLocation: true,
-      notifyAuthorities: false,
-      holdDuration: '3000',
+    sessions: {},
+    data: {
+      'u-demo': {
+        contacts: [
+          { id: 'c-1', name: 'Mamá', email: 'mama@example.com', phone: '4431234567', relation: 'familia', isPrimary: true, available: true, createdAt: minutesAgo(60 * 24 * 30) },
+          { id: 'c-2', name: 'Fer López', email: 'fer@example.com', phone: '4439876543', relation: 'amistad', isPrimary: false, available: true, createdAt: minutesAgo(60 * 24 * 12) },
+          { id: 'c-3', name: 'Ana Ruiz', email: 'ana@example.com', phone: '4435550101', relation: 'trabajo', isPrimary: false, available: false, createdAt: minutesAgo(60 * 24 * 3) },
+        ],
+        alerts: seedAlerts(),
+        settings: { ...DEFAULT_SETTINGS },
+      },
+      'u-prueba': emptyAccountData(),
     },
   };
 }
@@ -70,7 +105,7 @@ export function persist() {
   }
 }
 
-/** Restablece los datos de demostración. */
+/** Restablece los datos de demostración (también cierra todas las sesiones simuladas). */
 export function resetDb() {
   Object.assign(db, seed());
   persist();

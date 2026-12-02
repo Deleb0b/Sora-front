@@ -1,7 +1,7 @@
 import { Badge, Card, type BadgeVariant } from '@sora-app/ui';
 import { memo } from 'react';
 import { alertStatusLabels } from '../../../schemas/alert.schema';
-import type { AlertStatus, SosAlert } from '../../../types';
+import type { AlertStatus, DeliverySummary, SosAlert } from '../../../types';
 import { formatDateTime } from '../../../utils/format';
 
 const STATUS_VARIANT: Record<AlertStatus, BadgeVariant> = {
@@ -9,6 +9,15 @@ const STATUS_VARIANT: Record<AlertStatus, BadgeVariant> = {
   resuelta: 'success',
   cancelada: 'neutral',
 };
+
+/** «Enviado» = el servidor de correo aceptó el mensaje; no confirma que el contacto lo leyó. */
+function describeNotifications({ enviados, fallidos, pendientes }: DeliverySummary) {
+  const parts = [];
+  if (enviados) parts.push(`${enviados} ${enviados === 1 ? 'enviado' : 'enviados'}`);
+  if (fallidos) parts.push(`${fallidos} sin enviar`);
+  if (pendientes) parts.push(`${pendientes} en camino`);
+  return `Correo: ${parts.join(', ') || 'sin contactos'}.`;
+}
 
 const mapsUrl = ({ lat, lng }: { lat: number; lng: number }) => `https://www.google.com/maps?q=${lat},${lng}`;
 
@@ -50,6 +59,7 @@ export const AlertItem = memo(function AlertItem({ alert, index }: AlertItemProp
               'Sin ubicación.'
             )}
           </p>
+          {alert.notifications && <p className="alert-item__meta">{describeNotifications(alert.notifications)}</p>}
         </article>
       </Card>
     </li>

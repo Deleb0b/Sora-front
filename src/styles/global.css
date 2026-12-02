@@ -134,6 +134,13 @@ main:focus:not(:focus-visible) {
 
 /* ---------- Estados ---------- */
 
+/* Contenido ya cargado: mismo espacio entre bloques que la vista (p. ej. panel SOS y resumen en Inicio). */
+.query-state__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sora-space-xl, 24px);
+}
+
 .query-state {
   display: flex;
   flex-direction: column;
@@ -214,6 +221,62 @@ main:focus:not(:focus-visible) {
   display: flex;
   flex-direction: column;
   gap: var(--sora-space-sm, 8px);
+}
+
+/* Canales del contacto: aviso si no tiene correo y teléfono «En proceso». */
+.contact-item__channels {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sora-space-xs, 4px);
+}
+
+.contact-item__channels:empty {
+  display: none;
+}
+
+.contact-item__warning,
+/* Invitación: confirmación con palomita en Verde Refugio (paleta funcional) + texto; nunca solo color. */
+.contact-item__invite {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sora-space-sm, 8px);
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--sora-color-text-secondary, #6b6475);
+}
+
+.contact-item__invite svg {
+  flex: none;
+  color: var(--sora-palette-verde-refugio, #23785e);
+}
+
+.contact-item__invite--pending {
+  color: var(--sora-color-text-primary, #3b1f4e);
+}
+
+.contact-item__phone {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sora-space-sm, 8px);
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+/* Advertencia: ícono en Ámbar Aviso (paleta funcional) + texto Ciruela; nunca solo color. */
+.contact-item__warning {
+  color: var(--sora-color-text-primary, #3b1f4e);
+  font-weight: 600;
+}
+
+.contact-item__warning svg {
+  flex: none;
+  color: var(--sora-palette-ambar-aviso, #e8a23a);
+}
+
+.contact-item__phone {
+  color: var(--sora-color-text-secondary, #6b6475);
 }
 
 .contact-item__actions {
@@ -476,8 +539,119 @@ main:focus:not(:focus-visible) {
   background: rgba(255, 243, 236, 0.12);
 }
 
+/* Extra opcional: enlace de texto (Durazno sobre Ciruela, 12.9:1), menos peso que las dos acciones. */
+.sos-panel__share {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  color: var(--sora-palette-durazno-calma);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sos-panel[data-sent] {
     transition: none;
   }
+}
+
+/* ---------- Error de ruta ---------- */
+
+.route-error {
+  align-items: stretch;
+  padding-top: var(--sora-space-2xl, 32px);
+}
+
+.route-error__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sora-space-lg, 16px);
+}
+
+.route-error__body h1,
+.route-error__body p {
+  margin: 0;
+}
+
+.route-error__call {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  font-weight: 700;
+  color: var(--sora-color-text-link, #c23b47);
+}
+
+/* ---------- Entrar / Crear cuenta ---------- */
+
+/* Bienvenida: logotipo vertical centrado con su área de seguridad (4x del manual ≈ 1 círculo). */
+.auth-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sora-space-md, 12px);
+  padding: var(--sora-space-2xl, 32px) var(--sora-space-lg, 16px) var(--sora-space-sm, 8px);
+  text-align: center;
+}
+
+.auth-hero__promise {
+  margin: 0;
+  color: var(--sora-color-text-primary, #3b1f4e);
+}
+
+.app-main--auth {
+  /* Sin barra de navegación inferior: no hace falta reservarle espacio. */
+  padding-bottom: calc(var(--sora-space-xl, 24px) + var(--toaster-space, 0px) + env(safe-area-inset-bottom));
+  max-width: 28rem;
+}
+
+.password-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sora-space-sm, 8px);
+}
+
+.auth-switch {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sora-space-sm, 8px);
+}
+
+.auth-switch p {
+  margin: 0;
+}
+
+.auth-demo,
+.auth-emergency {
+  margin: 0;
+  text-align: center;
+}
+
+.auth-emergency a {
+  display: inline-block;
+  min-height: 44px;
+  line-height: 44px;
+  font-weight: 700;
+  color: var(--sora-color-text-link, #c23b47);
+}
+
+.auth-emergency {
+  font-size: 0.9375rem;
+  color: var(--sora-color-text-secondary, #6b6475);
+}
+
+/* ---------- Cuenta (Ajustes) ---------- */
+
+.account-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sora-space-xl, 24px);
+}
+
+/* Cerrar sesión, separado del formulario por el mismo fondo de la tarjeta (sin contornos extra). */
+.account-section__logout {
+  padding-top: var(--sora-space-lg, 16px);
+  border-top: 1px solid var(--sora-color-bg-default, #fff3ec);
 }
