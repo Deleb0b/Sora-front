@@ -1,6 +1,7 @@
 import { Card } from '@sora-app/ui';
 import { QueryState } from '../../components/feedback';
 import { PageHeader } from '../../components/layout';
+import { AccountSection } from './components/AccountSection';
 import { SettingsForm } from './components/SettingsForm';
 import { useSettings, useUpdateSettings } from './hooks/useSettings';
 
@@ -20,6 +21,7 @@ export function SettingsPage() {
           </Card>
         )}
       </QueryState>
+      <AccountSection />
     </>
   );
 }

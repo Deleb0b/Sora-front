@@ -2,8 +2,18 @@
  * Tipos de dominio. Se infieren de los esquemas de Zod para no duplicar interfaces.
  */
 export type { Contact, ContactInput, ContactFormValues, ContactPatch, Relation } from '../schemas/contact.schema';
-export type { SosAlert, AlertPage, AlertStatus, SendAlertInput } from '../schemas/alert.schema';
+export type { SosAlert, AlertPage, AlertStatus, SendAlertInput, DeliverySummary } from '../schemas/alert.schema';
 export type { Settings, SettingsFormValues } from '../schemas/settings.schema';
+export type {
+  AuthResponse,
+  LoginFormValues,
+  LoginInput,
+  RegisterFormValues,
+  RegisterInput,
+  UpdateAccountFormValues,
+  UpdateAccountInput,
+  User,
+} from '../schemas/auth.schema';
 
 /** Errores de validación del servidor por campo (se pasan a `setError` de React Hook Form). */
 export type FieldErrors = Record<string, string>;

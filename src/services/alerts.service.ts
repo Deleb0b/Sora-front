@@ -18,4 +18,7 @@ export const alertsService = {
   },
 
   send: (input: SendAlertInput) => http.post<SosAlert>('/alerts', input, { schema: alertSchema }),
+
+  /** «Estoy a salvo»: marca la alerta como resuelta y avisa a la red. Idempotente. */
+  resolve: (id: string) => http.post<SosAlert>(`/alerts/${encodeURIComponent(id)}/resolve`, undefined, { schema: alertSchema }),
 };

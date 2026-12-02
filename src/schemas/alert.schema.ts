@@ -21,6 +21,17 @@ export const sendAlertInputSchema = z.object({
   location: locationSchema.nullable(),
 });
 
+/**
+ * Resumen de los avisos a la red (hoy por correo). `enviados` = el servidor de correo aceptó el
+ * mensaje (no confirma que se leyó). null si el servidor no tiene ningún canal configurado
+ * (API simulada o desarrollo sin correo).
+ */
+export const deliverySummarySchema = z.object({
+  enviados: z.number().int().nonnegative(),
+  fallidos: z.number().int().nonnegative(),
+  pendientes: z.number().int().nonnegative(),
+});
+
 export const alertSchema = z.object({
   id: z.string(),
   createdAt: z.iso.datetime(),
@@ -28,6 +39,7 @@ export const alertSchema = z.object({
   message: z.string(),
   location: locationSchema.nullable(),
   contactsNotified: z.number().int().nonnegative(),
+  notifications: deliverySummarySchema.nullable().optional(),
 });
 
 /** Página del historial (paginación por cursor). */
@@ -41,3 +53,4 @@ export type SendAlertInput = z.infer<typeof sendAlertInputSchema>;
 export type SosAlert = z.infer<typeof alertSchema>;
 export type AlertPage = z.infer<typeof alertPageSchema>;
 export type AlertStatus = (typeof ALERT_STATUSES)[number];
+export type DeliverySummary = z.infer<typeof deliverySummarySchema>;

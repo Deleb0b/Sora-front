@@ -1,11 +1,17 @@
 import { Button, SOSButton, Spinner, Text } from '@sora-app/ui';
 import { useCallback, useEffect, useRef } from 'react';
+import type { SosAlert } from '../../../types';
+import { useResolveAlert } from '../../alerts/hooks/useResolveAlert';
 import { useSendAlert } from '../../alerts/hooks/useSendAlert';
+import { whatsappShareUrl } from '../../alerts/whatsappShare';
 import type { AlertConfig } from '../hooks/useAlertConfig';
 
 interface SosPanelProps {
   config: AlertConfig;
+  /** Contactos que recibirán la alerta (los que tienen correo). */
   contactsCount: number;
+  /** Hay contactos en la red, aunque ninguno tenga correo todavía. */
+  hasContacts: boolean;
 }
 
 /**
@@ -19,7 +25,7 @@ interface SosPanelProps {
  * Al enviarse la alerta, el panel cambia a la combinación «Nocturna» del Manual de Identidad
  * (fondo Ciruela, texto Durazno), con «Estoy a salvo» en Verde Refugio y «Llamar al 911».
  */
-export function SosPanel({ config, contactsCount }: SosPanelProps) {
+export function SosPanel({ config, contactsCount, hasContacts }: SosPanelProps) {
   const { mutate, reset, data, isPending, isPaused, isSuccess, isError } = useSendAlert();
 
   const latest = useRef({ config, contactsCount });
@@ -34,10 +40,14 @@ export function SosPanel({ config, contactsCount }: SosPanelProps) {
     mutate({ message: c.message, shareLocation: c.shareLocation, contactsCount: n });
   }, [mutate]);
 
+  const resolve = useResolveAlert();
+  const resolveAlert = resolve.mutate;
   const handleSafe = useCallback(() => {
+    // Avisa a la red (correo) y vuelve al estado inicial sin esperar: el aviso sale en segundo plano.
+    if (data) resolveAlert(data.id);
     reset();
     requestAnimationFrame(() => panelRef.current?.querySelector<HTMLElement>('.sora-sos')?.focus());
-  }, [reset]);
+  }, [data, resolveAlert, reset]);
 
   const seconds = Math.round(config.holdDuration / 1000);
   const noContacts = contactsCount === 0;
@@ -81,11 +91,9 @@ export function SosPanel({ config, contactsCount }: SosPanelProps) {
         {isSuccess && (
           <>
             <p className="sos-panel__sent-title">Tu red ya fue avisada</p>
-            <p className="sos-panel__sent-text">
-              {data && describeSent(data.contactsNotified, Boolean(data.location))}
-            </p>
+            <p className="sos-panel__sent-text">{data && describeSent(data)}</p>
             <div className="sos-panel__sent-actions">
-              {/* Verde Refugio (paleta funcional): «Estoy a salvo». Solo cierra este aviso en la app. */}
+              {/* Verde Refugio (paleta funcional): «Estoy a salvo». Resuelve la alerta y avisa a la red. */}
               <Button variant="secondary" className="sos-panel__safe" onClick={handleSafe}>
                 Estoy a salvo
               </Button>
@@ -93,6 +101,12 @@ export function SosPanel({ config, contactsCount }: SosPanelProps) {
               <a className="sos-panel__call" href="tel:911">
                 Llamar al 911
               </a>
+              {data && (
+                // Extra opcional: mandar el aviso también desde su WhatsApp (ella elige el chat y pulsa Enviar).
+                <a className="sos-panel__share" href={whatsappShareUrl(data)} target="_blank" rel="noreferrer">
+                  Avisar también desde mi WhatsApp<span className="sr-only"> (se abre WhatsApp)</span>
+                </a>
+              )}
             </div>
           </>
         )}
@@ -100,7 +114,9 @@ export function SosPanel({ config, contactsCount }: SosPanelProps) {
         {!isPending && !isSuccess && !isError && (
           <Text color="secondary" variant="note">
             {noContacts
-              ? 'Agrega al menos un contacto en Mi red para poder enviar alertas.'
+              ? hasContacts
+                ? 'Agrega el correo de al menos un contacto en Mi red: ahí le llegarán tus alertas.'
+                : 'Agrega al menos un contacto en Mi red para poder enviar alertas.'
               : `Mantén presionado ${seconds} segundos con el dedo, el ratón o las teclas Espacio o Enter.`}
           </Text>
         )}
@@ -109,7 +125,8 @@ export function SosPanel({ config, contactsCount }: SosPanelProps) {
   );
 }
 
-function describeSent(contacts: number, withLocation: boolean) {
-  const people = contacts === 1 ? '1 contacto' : `${contacts} contactos`;
-  return withLocation ? `Avisamos a ${people} y compartimos tu ubicación.` : `Avisamos a ${people}.`;
+function describeSent({ contactsNotified, location, notifications }: SosAlert) {
+  const people = contactsNotified === 1 ? '1 contacto' : `${contactsNotified} contactos`;
+  const how = notifications ? `Estamos avisando por correo a ${people}` : `Avisamos a ${people}`;
+  return location ? `${how} y compartimos tu ubicación.` : `${how}.`;
 }

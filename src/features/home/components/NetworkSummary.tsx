@@ -30,6 +30,22 @@ export const NetworkSummary = memo(function NetworkSummary({ summary, config, la
               : `${summary.total} ${summary.total === 1 ? 'persona' : 'personas'} (${summary.available} disponibles)`}
           </dd>
         </div>
+        {summary.total > 0 && (
+          <div>
+            <dt>Por correo</dt>
+            <dd>
+              {summary.reachable === summary.total
+                ? 'Todos tienen correo'
+                : `${summary.reachable} de ${summary.total} tienen correo`}
+            </dd>
+          </div>
+        )}
+        <div>
+          <dt>WhatsApp y SMS</dt>
+          <dd>
+            <Badge variant="neutral">En proceso</Badge>
+          </dd>
+        </div>
         {summary.primary && (
           <div>
             <dt>Principal</dt>

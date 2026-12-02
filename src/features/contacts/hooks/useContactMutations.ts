@@ -82,7 +82,12 @@ export function useCreateContact() {
       queryClient.setQueryData<Contact[]>(LIST_KEY, (old = []) =>
         old.map((c) => (c.id === snapshot?.tempId ? created : c)),
       );
-      toast.success('Contacto agregado', `${created.name} ya forma parte de tu red.`);
+      toast.success(
+        'Contacto agregado',
+        created.invitedAt
+          ? `${created.name} ya forma parte de tu red. Le enviamos un correo para avisarle.`
+          : `${created.name} ya forma parte de tu red.`,
+      );
     },
 
     onSettled: () => invalidate(queryClient),
@@ -145,6 +150,40 @@ export function useUpdateContact({ notifyOnError = true }: UpdateOptions = {}) {
   });
 
   return mutation;
+}
+
+// ---------------------------------------------------------------------------
+// Invitar (reenviar el correo de bienvenida)
+// ---------------------------------------------------------------------------
+
+/**
+ * Reenvía la invitación. No es optimista: solo se marca como enviada cuando el servidor confirma
+ * que el correo salió. Los errores (429 «espera unos minutos», 503 sin correo) se muestran en un toast.
+ */
+export function useInviteContact() {
+  const queryClient = useQueryClient();
+  const toast = useToast();
+
+  return useMutation({
+    mutationKey: mutationKeys.contacts.invite,
+    mutationFn: (contact: Contact) => contactsService.invite(contact.id),
+    onSuccess: (updated) => {
+      queryClient.setQueryData<Contact[]>(LIST_KEY, (old = []) => old.map((c) => (c.id === updated.id ? updated : c)));
+      toast.success('Invitación enviada', `Le llegó un correo a ${updated.name} para que sepa que está en tu red.`);
+    },
+    onError: (error, contact) => {
+      toast.error(`No se pudo invitar a ${contact.name}`, getErrorMessage(error));
+    },
+  });
+}
+
+/** Ids de contactos con una invitación en curso (para el estado del botón). */
+export function useInvitingContactIds(): ReadonlySet<string> {
+  const inviting = useMutationState({
+    filters: { mutationKey: mutationKeys.contacts.invite, status: 'pending' },
+    select: (m) => (m.state.variables as Contact | undefined)?.id,
+  });
+  return useMemo(() => new Set(inviting.filter((id): id is string => Boolean(id))), [inviting]);
 }
 
 // ---------------------------------------------------------------------------

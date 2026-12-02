@@ -11,4 +11,7 @@ export const contactsService = {
   update: (id: string, patch: ContactPatch) => http.patch<Contact>(`/contacts/${id}`, patch, { schema: contactSchema }),
 
   remove: (id: string) => http.delete(`/contacts/${id}`),
+
+  /** Reenvía el correo de bienvenida («X te agregó a su red»). 429 si se envió hace poco. */
+  invite: (id: string) => http.post<Contact>(`/contacts/${id}/invite`, undefined, { schema: contactSchema }),
 };

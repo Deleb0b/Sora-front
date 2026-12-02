@@ -1,4 +1,5 @@
 import { onlineManager, QueryClient } from '@tanstack/react-query';
+import { subscribe as subscribeToSession } from '../auth/session';
 import { ApiError } from '../../services/http';
 
 const MAX_RETRIES = 2;
@@ -45,3 +46,9 @@ export function createQueryClient() {
 if (typeof navigator !== 'undefined') onlineManager.setOnline(navigator.onLine);
 
 export const queryClient = createQueryClient();
+
+/**
+ * Al entrar, salir o caducar la sesión se vacía la caché (consultas y mutaciones pendientes):
+ * la siguiente cuenta nunca debe ver, ni por un instante, los datos de la anterior.
+ */
+subscribeToSession(() => queryClient.clear());

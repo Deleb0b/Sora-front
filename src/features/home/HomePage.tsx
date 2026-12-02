@@ -25,7 +25,7 @@ export function HomePage() {
           <QueryState query={summaryQuery} loadingLabel="Cargando tu red" errorTitle="No pudimos cargar tu red">
             {(summary) => (
               <>
-                <SosPanel config={config} contactsCount={summary.total} />
+                <SosPanel config={config} contactsCount={summary.reachable} hasContacts={summary.total > 0} />
                 <NetworkSummary summary={summary} config={config} latestAlert={latestAlert} />
               </>
             )}

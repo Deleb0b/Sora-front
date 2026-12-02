@@ -34,6 +34,7 @@ src/
   app/            Punto de entrada: App, providers, router y rutas
   config/         Variables de entorno y límites de negocio
   lib/query/      QueryClient y query keys centralizadas
+  lib/auth/       Token de sesión (sin React) y useSessionToken
   services/       Capa de API (sin React). http.ts normaliza errores en ApiError
   mocks/          API simulada (latencia, errores, sin conexión)
   schemas/        Esquemas Zod: única fuente de verdad (formularios, servicios y mock)
@@ -53,6 +54,8 @@ Dentro de cada feature: `XPage.tsx`, `hooks/` (useQuery/useMutation), `component
 - Componentes visuales **solo** desde `@sora-app/ui`; no copiar ni reimplementar.
 - Datos del servidor **solo** en TanStack Query (nada de copiarlos a `useState`).
 - Query keys **solo** desde `src/lib/query/queryKeys.ts`.
+- Sesión: el token **solo** desde `src/lib/auth` (nunca leer `localStorage` a mano). Las vistas nuevas van dentro
+  de la rama `RequireAuth` del router; cualquier dato nuevo del servidor es por usuaria.
 - Validación **solo** con los esquemas de `src/schemas`.
 - Formularios: `register` para `Input`; `Controller` para `Select` (no expone `ref`) y para `Switch`/`Checkbox` (la biblioteca siempre les pasa `checked`, así que `register` no fija su valor). Helpers en `src/forms`.
 - Botones de solo ícono: `aria-label` en el botón y `aria-hidden="true"` en el ícono.
