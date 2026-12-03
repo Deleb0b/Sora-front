@@ -32,11 +32,11 @@ export const NetworkSummary = memo(function NetworkSummary({ summary, config, la
         </div>
         {summary.total > 0 && (
           <div>
-            <dt>Por correo</dt>
+            <dt>Por Telegram</dt>
             <dd>
               {summary.reachable === summary.total
-                ? 'Todos tienen correo'
-                : `${summary.reachable} de ${summary.total} tienen correo`}
+                ? 'Todos están vinculados'
+                : `${summary.reachable} de ${summary.total} vinculados`}
             </dd>
           </div>
         )}

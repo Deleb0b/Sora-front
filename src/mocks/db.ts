@@ -9,8 +9,8 @@ import type { Contact, Settings, SosAlert, User } from '../types';
  *   prueba@sora.app  / sora1234   cuenta vacía
  */
 
-// v3: los contactos tienen correo (obligatorio) y el teléfono es opcional.
-const STORAGE_KEY = 'sora:mock-db:v3';
+// v4: los contactos ya no tienen correo; se vinculan por Telegram.
+const STORAGE_KEY = 'sora:mock-db:v4';
 
 export const DEMO_PASSWORD = 'sora1234';
 
@@ -34,6 +34,14 @@ export interface MockDb {
 }
 
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60_000).toISOString();
+
+/** La API simulada no tiene bot: los enlaces apuntan a un bot ficticio (t.me/SoraDemoBot). */
+export const pendingTelegram = (): Contact['telegram'] => ({
+  linked: false,
+  linkedAt: null,
+  link: `https://t.me/SoraDemoBot?start=demo-${Math.random().toString(36).slice(2, 12)}`,
+});
+const linkedSince = (m: number): Contact['telegram'] => ({ linked: true, linkedAt: minutesAgo(m), link: null });
 
 export const DEFAULT_SETTINGS: Settings = {
   alertMessage: 'Necesito ayuda. Esta es mi ubicación actual, por favor contáctame.',
@@ -73,9 +81,10 @@ function seed(): MockDb {
     data: {
       'u-demo': {
         contacts: [
-          { id: 'c-1', name: 'Mamá', email: 'mama@example.com', phone: '4431234567', relation: 'familia', isPrimary: true, available: true, createdAt: minutesAgo(60 * 24 * 30) },
-          { id: 'c-2', name: 'Fer López', email: 'fer@example.com', phone: '4439876543', relation: 'amistad', isPrimary: false, available: true, createdAt: minutesAgo(60 * 24 * 12) },
-          { id: 'c-3', name: 'Ana Ruiz', email: 'ana@example.com', phone: '4435550101', relation: 'trabajo', isPrimary: false, available: false, createdAt: minutesAgo(60 * 24 * 3) },
+          // Mamá y Fer ya vincularon Telegram; Ana todavía no (para ver los dos estados).
+          { id: 'c-1', name: 'Mamá', phone: '4431234567', relation: 'familia', isPrimary: true, available: true, createdAt: minutesAgo(60 * 24 * 30), telegram: linkedSince(60 * 24 * 29) },
+          { id: 'c-2', name: 'Fer López', phone: '4439876543', relation: 'amistad', isPrimary: false, available: true, createdAt: minutesAgo(60 * 24 * 12), telegram: linkedSince(60 * 24 * 11) },
+          { id: 'c-3', name: 'Ana Ruiz', phone: '4435550101', relation: 'trabajo', isPrimary: false, available: false, createdAt: minutesAgo(60 * 24 * 3), telegram: pendingTelegram() },
         ],
         alerts: seedAlerts(),
         settings: { ...DEFAULT_SETTINGS },

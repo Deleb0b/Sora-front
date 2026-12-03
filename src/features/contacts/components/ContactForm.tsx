@@ -15,19 +15,18 @@ import {
 /** Opciones fuera del componente: referencia estable para el Select. */
 const RELATION_OPTIONS: SelectOption<Relation>[] = RELATIONS.map((value) => ({ value, label: relationLabels[value] }));
 
-const FIELDS = ['name', 'email', 'phone', 'relation'] as const;
+const FIELDS = ['name', 'phone', 'relation'] as const;
 
-const EMPTY: ContactFormValues = { name: '', email: '', phone: '', relation: undefined as unknown as Relation };
+const EMPTY: ContactFormValues = { name: '', phone: '', relation: undefined as unknown as Relation };
 
-/** Datos de un contacto ya guardado (correo y teléfono pueden venir en null). */
-type ContactDefaults = Partial<Pick<Contact, 'name' | 'email' | 'phone' | 'relation'>>;
+/** Datos de un contacto ya guardado (el teléfono puede venir en null). */
+type ContactDefaults = Partial<Pick<Contact, 'name' | 'phone' | 'relation'>>;
 
 /** null → '' para los campos de texto del formulario. */
 const toFormValues = (d?: ContactDefaults): ContactFormValues => ({
   ...EMPTY,
   ...(d?.name !== undefined && { name: d.name }),
   ...(d?.relation !== undefined && { relation: d.relation }),
-  email: d?.email ?? '',
   phone: d?.phone ?? '',
 });
 
@@ -91,19 +90,6 @@ export function ContactForm({ defaultValues, onSubmit, onCancel, isPending, subm
           required
           error={errors.name?.message}
           {...register('name')}
-        />
-
-        <Input
-          label="Correo"
-          type="email"
-          inputMode="email"
-          autoComplete="email"
-          autoCapitalize="none"
-          spellCheck={false}
-          required
-          helperText="Aquí le llegarán tus alertas."
-          error={errors.email?.message}
-          {...register('email')}
         />
 
         <Input

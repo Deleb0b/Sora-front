@@ -34,7 +34,6 @@ export const mutationKeys = {
     create: ['contacts', 'create'] as const,
     update: ['contacts', 'update'] as const,
     remove: ['contacts', 'remove'] as const,
-    invite: ['contacts', 'invite'] as const,
   },
   alerts: {
     send: ['alerts', 'send'] as const,

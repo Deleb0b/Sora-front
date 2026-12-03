@@ -107,7 +107,7 @@ export function AccountForm({ user, onSubmit, isPending }: AccountFormProps) {
           inputMode="tel"
           autoComplete="tel"
           icon={<PhoneIcon size={20} />}
-          helperText="Va en los correos de tus alertas para que tu red pueda llamarte."
+          helperText="Va en tus alertas de Telegram para que tu red pueda llamarte."
           error={errors.phone?.message}
           {...register('phone')}
         />

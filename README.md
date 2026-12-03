@@ -41,6 +41,7 @@ soraMock.setFailureRate(1)   // todas las peticiones fallan
 soraMock.clearFailureRate()  // vuelve a la tasa configurada
 soraMock.reset()             // restablece los datos de demostración (y cierra las sesiones simuladas)
 soraMock.expireSessions()    // simula que la sesión caducó: la siguiente petición responde 401
+soraMock.vincularTelegram()  // simula que los contactos pendientes vincularon Telegram
 ```
 
 ---
@@ -52,8 +53,8 @@ soraMock.expireSessions()    // simula que la sesión caducó: la siguiente peti
 | `/entrar` | Entrar | Correo y contraseña; vuelve a la vista que se quería abrir |
 | `/crear-cuenta` | Crear cuenta | Nombre, correo y contraseña; la red empieza vacía |
 | `/` | Inicio | Botón SOS (mantener presionado), resumen de a quién y qué se envía, última alerta; tras enviar: «Estoy a salvo» (avisa a la red), «Llamar al 911» y «Avisar también desde mi WhatsApp» |
-| `/historial` | Historial | Alertas enviadas, agrupadas por mes, con paginación por cursor y el resultado del envío por correo |
-| `/red` | Mi red | Contactos de emergencia: agregar, editar, marcar como principal y eliminar. El **correo es obligatorio** (ahí llegan las alertas); el teléfono es opcional y sus funciones (llamadas, WhatsApp/SMS) aparecen como **«En proceso»**. Los contactos sin correo se marcan. Al agregar un contacto le llega un correo de bienvenida («X te agregó a su red»); cada tarjeta indica si ya le llegó y, si no, ofrece «Enviar invitación» |
+| `/historial` | Historial | Alertas enviadas, agrupadas por mes, con paginación por cursor y el resultado del envío por Telegram |
+| `/red` | Mi red | Contactos de emergencia: nombre, teléfono opcional y relación; agregar, editar, marcar como principal y eliminar. Las alertas llegan **por Telegram**: cada tarjeta dice si el contacto ya vinculó Telegram y, si no, ofrece **«Compartir enlace»** y **«Copiar enlace»** (el contacto lo abre y pulsa «Iniciar» en el bot). La lista se refresca sola mientras haya alguien pendiente. Las funciones del teléfono (llamadas, WhatsApp/SMS) aparecen como **«En proceso»** |
 | `/ajustes` | Ajustes | Mensaje de la alerta, compartir ubicación, avisar al 911, tiempo de pulsación; editar nombre, correo y teléfono (opcional, va en las alertas), cerrar sesión |
 
 ## Cuentas y sesión
@@ -209,8 +210,13 @@ muestra "Hay una versión nueva de Sora" con el botón **Actualizar**; no se rec
 alerta. La app busca actualizaciones cada hora y `cleanupOutdatedCaches` borra precachés viejas. En el despliegue,
 `sw.js` y el manifest se sirven sin caché HTTP (`vercel.json`) para que siempre se detecte la versión nueva.
 
-**Despliegue.** Cualquier hosting estático con HTTPS. Para Vercel ya está `vercel.json` (reescrituras de la SPA y
-cabeceras del service worker): importar el repositorio y desplegar con los valores por defecto de Vite.
+**Despliegue en Vercel.** `vercel.json` ya trae las reescrituras de la SPA y las cabeceras del service worker:
+1. En Vercel, **Add New → Project → Import** este repositorio (Framework: Vite; build y carpeta por defecto).
+2. En **Settings → Environment Variables** agregar `VITE_API_URL` con la URL de Sora-back en Render (sin `/` al
+   final), marcando **Production** (y **Preview** si el back acepta las vistas previas en `CORS_ORIGINS`).
+3. **Redeploy**: Vite fija `VITE_API_URL` al compilar, así que la variable solo aplica tras volver a publicar.
+4. Comprobar: en Entrar **no** debe aparecer el texto «Demo: demo@sora.app…»; si aparece, la app sigue usando la
+   API simulada.
 
 ## 10. Arquitectura
 
@@ -239,7 +245,8 @@ src/
 - La API simulada guarda todo en `localStorage`, contraseñas incluidas en texto plano: es solo para demostración.
   Sora-back es la API real con los mismos endpoints.
 - Todavía no hay recuperar ni cambiar contraseña.
-- Los avisos a la red los envía Sora-back **por correo**; la API simulada no envía nada. WhatsApp y SMS están
+- Los avisos a la red los envía Sora-back **por Telegram**; la API simulada no envía nada (en la consola,
+  `soraMock.vincularTelegram()` simula que los contactos pendientes pulsaron «Iniciar»). WhatsApp y SMS están
   «en proceso». «Avisar también desde mi WhatsApp» solo abre WhatsApp con el mensaje escrito: la usuaria elige el
   chat y pulsa Enviar.
 - Avisar a las autoridades (911) no está automatizado: la app ofrece el enlace para llamar.

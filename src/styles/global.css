@@ -223,7 +223,7 @@ main:focus:not(:focus-visible) {
   gap: var(--sora-space-sm, 8px);
 }
 
-/* Canales del contacto: aviso si no tiene correo y teléfono «En proceso». */
+/* Canales del contacto: estado de Telegram y teléfono «En proceso». */
 .contact-item__channels {
   display: flex;
   flex-direction: column;
@@ -234,27 +234,8 @@ main:focus:not(:focus-visible) {
   display: none;
 }
 
+.contact-item__telegram,
 .contact-item__warning,
-/* Invitación: confirmación con palomita en Verde Refugio (paleta funcional) + texto; nunca solo color. */
-.contact-item__invite {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--sora-space-sm, 8px);
-  margin: 0;
-  font-size: 0.9375rem;
-  color: var(--sora-color-text-secondary, #6b6475);
-}
-
-.contact-item__invite svg {
-  flex: none;
-  color: var(--sora-palette-verde-refugio, #23785e);
-}
-
-.contact-item__invite--pending {
-  color: var(--sora-color-text-primary, #3b1f4e);
-}
-
 .contact-item__phone {
   display: flex;
   align-items: center;
@@ -262,6 +243,33 @@ main:focus:not(:focus-visible) {
   gap: var(--sora-space-sm, 8px);
   margin: 0;
   font-size: 0.9375rem;
+}
+
+/* Vinculado: palomita en Verde Refugio (paleta funcional) + texto; nunca solo color. */
+.contact-item__telegram {
+  color: var(--sora-color-text-secondary, #6b6475);
+}
+
+.contact-item__telegram svg {
+  flex: none;
+  color: var(--sora-palette-verde-refugio, #23785e);
+}
+
+/* Sin vincular: aviso + acciones para compartir el enlace del bot. */
+.contact-item__telegram-pending {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sora-space-sm, 8px);
+}
+
+.contact-item__telegram-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sora-space-sm, 8px);
+}
+
+.contact-item__phone {
+  color: var(--sora-color-text-secondary, #6b6475);
 }
 
 /* Advertencia: ícono en Ámbar Aviso (paleta funcional) + texto Ciruela; nunca solo color. */
@@ -273,10 +281,6 @@ main:focus:not(:focus-visible) {
 .contact-item__warning svg {
   flex: none;
   color: var(--sora-palette-ambar-aviso, #e8a23a);
-}
-
-.contact-item__phone {
-  color: var(--sora-color-text-secondary, #6b6475);
 }
 
 .contact-item__actions {
