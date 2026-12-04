@@ -4,7 +4,7 @@ import { contactInputSchema, contactPatchSchema } from '../schemas/contact.schem
 import { sendAlertInputSchema } from '../schemas/alert.schema';
 import { settingsSchema } from '../schemas/settings.schema';
 import type { ApiErrorBody, Contact, FieldErrors, SosAlert, User } from '../types';
-import { createId, db, emptyAccountData, persist, resetDb, type MockAccountData, type MockUser } from './db';
+import { createId, db, emptyAccountData, pendingTelegram, persist, resetDb, type MockAccountData, type MockUser } from './db';
 import type { z } from 'zod';
 
 /**
@@ -50,6 +50,14 @@ if (env.isDev && typeof window !== 'undefined') {
       clearFailureRate: () => localStorage.removeItem(FAILURE_KEY),
       reset: resetDb,
       /** Simula que la sesión caducó en el servidor: la siguiente petición responde 401. */
+      /** Simula que todos los contactos pendientes abrieron su enlace y pulsaron «Iniciar» en Telegram. */
+      vincularTelegram: () => {
+        const now = new Date().toISOString();
+        for (const account of Object.values(db.data)) {
+          for (const c of account.contacts) if (!c.telegram.linked) c.telegram = { linked: true, linkedAt: now, link: null };
+        }
+        persist();
+      },
       expireSessions: () => {
         db.sessions = {};
         persist();
@@ -169,9 +177,6 @@ function dataRoute(method: string, url: URL, body: unknown, user: MockUser, acco
 
   const phoneTaken = (phone: string | null | undefined, exceptId?: string) =>
     !!phone && account.contacts.some((c) => c.phone === phone && c.id !== exceptId);
-  const emailTaken = (email: string | undefined, exceptId?: string) =>
-    !!email && account.contacts.some((c) => c.email === email && c.id !== exceptId);
-  const EMAIL_TAKEN = () => fail(409, 'Este correo ya está en tu red.', { email: 'Ya tienes un contacto con este correo.' });
 
   // ---- Contactos ----
   if (resource === 'contacts' && !id) {
@@ -183,7 +188,6 @@ function dataRoute(method: string, url: URL, body: unknown, user: MockUser, acco
       if (account.contacts.length >= LIMITS.maxContacts) {
         return fail(422, `Solo puedes tener ${LIMITS.maxContacts} contactos de emergencia.`);
       }
-      if (emailTaken(parsed.data.email)) return EMAIL_TAKEN();
       if (phoneTaken(parsed.data.phone)) {
         return fail(409, 'Este número ya está en tu red.', { phone: 'Ya tienes un contacto con este número.' });
       }
@@ -193,8 +197,7 @@ function dataRoute(method: string, url: URL, body: unknown, user: MockUser, acco
         isPrimary: account.contacts.length === 0,
         available: true,
         createdAt: new Date().toISOString(),
-        // La API simulada no envía correos: da la invitación por enviada, como haría Sora-back.
-        invitedAt: new Date().toISOString(),
+        telegram: pendingTelegram(),
       };
       account.contacts.push(contact);
       persist();
@@ -209,32 +212,13 @@ function dataRoute(method: string, url: URL, body: unknown, user: MockUser, acco
     if (method === 'PATCH') {
       const parsed = contactPatchSchema.safeParse(body);
       if (!parsed.success) return validationError(parsed.error);
-      if (emailTaken(parsed.data.email, id)) return EMAIL_TAKEN();
       if (phoneTaken(parsed.data.phone, id)) {
         return fail(409, 'Este número ya está en tu red.', { phone: 'Ya tienes un contacto con este número.' });
       }
       if (parsed.data.isPrimary) account.contacts.forEach((c) => (c.isPrimary = false));
-      const emailChanged = parsed.data.email !== undefined && parsed.data.email !== account.contacts[index].email;
-      account.contacts[index] = {
-        ...account.contacts[index],
-        ...parsed.data,
-        // Correo nuevo → invitación nueva.
-        ...(emailChanged && { invitedAt: new Date().toISOString() }),
-      };
+      account.contacts[index] = { ...account.contacts[index], ...parsed.data };
       persist();
       return ok(account.contacts[index]);
-    }
-
-    // Reenviar la invitación (misma espera de 5 minutos que Sora-back).
-    if (method === 'POST' && url.pathname.endsWith('/invite')) {
-      const contact = account.contacts[index];
-      if (!contact.email) return fail(400, 'Este contacto no tiene correo. Agrégaselo para invitarle.');
-      if (contact.invitedAt && Date.now() - new Date(contact.invitedAt).getTime() < 5 * 60_000) {
-        return fail(429, 'Acabamos de enviarle la invitación. Espera unos minutos para reenviarla.');
-      }
-      contact.invitedAt = new Date().toISOString();
-      persist();
-      return ok(contact);
     }
 
     if (method === 'DELETE') {
@@ -266,8 +250,8 @@ function dataRoute(method: string, url: URL, body: unknown, user: MockUser, acco
         status: 'enviada',
         message: parsed.data.message,
         location: parsed.data.location,
-        // Reciben la alerta los contactos con correo. La API simulada no envía nada (notifications: null).
-        contactsNotified: account.contacts.filter((c) => c.email).length,
+        // Reciben la alerta los contactos vinculados a Telegram. La API simulada no envía nada (notifications: null).
+        contactsNotified: account.contacts.filter((c) => c.telegram.linked).length,
       };
       account.alerts.push(alert);
       persist();

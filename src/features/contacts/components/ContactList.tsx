@@ -3,13 +3,7 @@ import { AnimatePresence } from 'motion/react';
 import { useCallback, useId, useRef, useState } from 'react';
 import { LIMITS } from '../../../config/env';
 import type { Contact } from '../../../types';
-import {
-  useDeleteContact,
-  useInviteContact,
-  useInvitingContactIds,
-  usePendingContactIds,
-  useUpdateContact,
-} from '../hooks/useContactMutations';
+import { useDeleteContact, usePendingContactIds, useUpdateContact } from '../hooks/useContactMutations';
 import { ContactFormDialog } from './ContactFormDialog';
 import { ContactItem } from './ContactItem';
 import { DeleteContactDialog } from './DeleteContactDialog';
@@ -30,8 +24,6 @@ export function ContactList({ contacts }: ContactListProps) {
   const pendingIds = usePendingContactIds();
   const updateContact = useUpdateContact();
   const deleteContact = useDeleteContact();
-  const invitingIds = useInvitingContactIds();
-  const { mutate: invite } = useInviteContact();
 
   // `mutate` es estable entre renders, así que estos handlers también lo son
   // y no rompen el React.memo de cada ContactItem.
@@ -43,8 +35,6 @@ export function ContactList({ contacts }: ContactListProps) {
   const handleRequestDelete = useCallback((contact: Contact) => setToDelete(contact), []);
 
   const handleEdit = useCallback((contact: Contact) => setToEdit(contact), []);
-
-  const handleInvite = useCallback((contact: Contact) => invite(contact), [invite]);
 
   const handleCloseEdit = useCallback(() => setToEdit(null), []);
 
@@ -77,11 +67,9 @@ export function ContactList({ contacts }: ContactListProps) {
               key={contact.id}
               contact={contact}
               pending={pendingIds.has(contact.id)}
-              inviting={invitingIds.has(contact.id)}
               onMakePrimary={handleMakePrimary}
               onRequestDelete={handleRequestDelete}
               onEdit={handleEdit}
-              onInvite={handleInvite}
             />
           ))}
         </AnimatePresence>

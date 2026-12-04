@@ -5,7 +5,7 @@ import { alertsService } from '../../../services';
 import { getErrorMessage } from '../../../utils/errors';
 
 /**
- * «Estoy a salvo». El servidor marca la alerta como resuelta y avisa a la red por correo.
+ * «Estoy a salvo». El servidor marca la alerta como resuelta y avisa a la red por Telegram.
  * Es idempotente en el servidor, así que se puede reintentar sin miedo a duplicar avisos;
  * sin conexión, TanStack Query pausa la mutación y la envía al volver la red.
  */

@@ -10,13 +10,13 @@ const STATUS_VARIANT: Record<AlertStatus, BadgeVariant> = {
   cancelada: 'neutral',
 };
 
-/** «Enviado» = el servidor de correo aceptó el mensaje; no confirma que el contacto lo leyó. */
+/** «Enviado» = Telegram aceptó el mensaje; no confirma que el contacto lo leyó. */
 function describeNotifications({ enviados, fallidos, pendientes }: DeliverySummary) {
   const parts = [];
   if (enviados) parts.push(`${enviados} ${enviados === 1 ? 'enviado' : 'enviados'}`);
   if (fallidos) parts.push(`${fallidos} sin enviar`);
   if (pendientes) parts.push(`${pendientes} en camino`);
-  return `Correo: ${parts.join(', ') || 'sin contactos'}.`;
+  return `Telegram: ${parts.join(', ') || 'sin contactos'}.`;
 }
 
 const mapsUrl = ({ lat, lng }: { lat: number; lng: number }) => `https://www.google.com/maps?q=${lat},${lng}`;

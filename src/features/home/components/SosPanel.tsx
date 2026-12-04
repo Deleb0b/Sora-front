@@ -8,9 +8,9 @@ import type { AlertConfig } from '../hooks/useAlertConfig';
 
 interface SosPanelProps {
   config: AlertConfig;
-  /** Contactos que recibirán la alerta (los que tienen correo). */
+  /** Contactos que recibirán la alerta (los vinculados a Telegram). */
   contactsCount: number;
-  /** Hay contactos en la red, aunque ninguno tenga correo todavía. */
+  /** Hay contactos en la red, aunque ninguno haya vinculado Telegram todavía. */
   hasContacts: boolean;
 }
 
@@ -43,7 +43,7 @@ export function SosPanel({ config, contactsCount, hasContacts }: SosPanelProps) 
   const resolve = useResolveAlert();
   const resolveAlert = resolve.mutate;
   const handleSafe = useCallback(() => {
-    // Avisa a la red (correo) y vuelve al estado inicial sin esperar: el aviso sale en segundo plano.
+    // Avisa a la red (Telegram) y vuelve al estado inicial sin esperar: el aviso sale en segundo plano.
     if (data) resolveAlert(data.id);
     reset();
     requestAnimationFrame(() => panelRef.current?.querySelector<HTMLElement>('.sora-sos')?.focus());
@@ -115,7 +115,7 @@ export function SosPanel({ config, contactsCount, hasContacts }: SosPanelProps) 
           <Text color="secondary" variant="note">
             {noContacts
               ? hasContacts
-                ? 'Agrega el correo de al menos un contacto en Mi red: ahí le llegarán tus alertas.'
+                ? 'Ningún contacto ha vinculado Telegram todavía. En Mi red, compárteles su enlace para que reciban tus alertas.'
                 : 'Agrega al menos un contacto en Mi red para poder enviar alertas.'
               : `Mantén presionado ${seconds} segundos con el dedo, el ratón o las teclas Espacio o Enter.`}
           </Text>
@@ -127,6 +127,6 @@ export function SosPanel({ config, contactsCount, hasContacts }: SosPanelProps) 
 
 function describeSent({ contactsNotified, location, notifications }: SosAlert) {
   const people = contactsNotified === 1 ? '1 contacto' : `${contactsNotified} contactos`;
-  const how = notifications ? `Estamos avisando por correo a ${people}` : `Avisamos a ${people}`;
+  const how = notifications ? `Estamos avisando por Telegram a ${people}` : `Avisamos a ${people}`;
   return location ? `${how} y compartimos tu ubicación.` : `${how}.`;
 }
