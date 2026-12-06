@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button, Input } from '@sora-app/ui';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { Link } from 'react-router';
 import { ROUTES } from '../../../app/routes';
 import { applyServerErrors, FormError, useFocusFirstError } from '../../../forms';
@@ -28,7 +28,7 @@ export function LoginForm({ onSubmit, isPending }: LoginFormProps) {
     setError,
     setFocus,
     resetField,
-    watch,
+    control,
     formState: { errors },
   } = useForm<LoginFormValues, unknown, LoginInput>({
     resolver: zodResolver(loginInputSchema),
@@ -51,7 +51,9 @@ export function LoginForm({ onSubmit, isPending }: LoginFormProps) {
   }, onInvalid);
 
   // Lo que ya escribió en Correo pasa a «¿Olvidaste tu contraseña?» para no volver a escribirlo.
-  const forgotState: ForgotPasswordState = { email: watch('email').trim() };
+  // useWatch: solo se suscribe a este campo (no a todo el formulario).
+  const email = useWatch({ control, name: 'email' });
+  const forgotState: ForgotPasswordState = { email: email.trim() };
 
   return (
     <form ref={formRef} onSubmit={submit} noValidate aria-busy={isPending || undefined} className="form">
