@@ -1,8 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button, Input } from '@sora-app/ui';
 import { useForm } from 'react-hook-form';
+import { Link } from 'react-router';
+import { ROUTES } from '../../../app/routes';
 import { applyServerErrors, FormError, useFocusFirstError } from '../../../forms';
 import { loginInputSchema, type LoginFormValues, type LoginInput } from '../../../schemas/auth.schema';
+import type { ForgotPasswordState } from '../ForgotPasswordPage';
 import { PasswordField } from './PasswordField';
 
 const FIELDS = ['email', 'password'] as const;
@@ -25,6 +28,7 @@ export function LoginForm({ onSubmit, isPending }: LoginFormProps) {
     setError,
     setFocus,
     resetField,
+    watch,
     formState: { errors },
   } = useForm<LoginFormValues, unknown, LoginInput>({
     resolver: zodResolver(loginInputSchema),
@@ -45,6 +49,9 @@ export function LoginForm({ onSubmit, isPending }: LoginFormProps) {
       focusFirstError(() => setFocus('password'));
     }
   }, onInvalid);
+
+  // Lo que ya escribió en Correo pasa a «¿Olvidaste tu contraseña?» para no volver a escribirlo.
+  const forgotState: ForgotPasswordState = { email: watch('email').trim() };
 
   return (
     <form ref={formRef} onSubmit={submit} noValidate aria-busy={isPending || undefined} className="form">
@@ -69,6 +76,12 @@ export function LoginForm({ onSubmit, isPending }: LoginFormProps) {
           {...register('password')}
         />
       </fieldset>
+
+      <p className="auth-forgot">
+        <Link to={ROUTES.forgotPassword} state={forgotState} className="auth-link">
+          ¿Olvidaste tu contraseña?
+        </Link>
+      </p>
 
       <FormError title="No pudimos iniciar tu sesión" message={errors.root?.server?.message} />
 

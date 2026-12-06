@@ -29,6 +29,8 @@ export const mutationKeys = {
     register: ['auth', 'register'] as const,
     logout: ['auth', 'logout'] as const,
     updateMe: ['auth', 'updateMe'] as const,
+    forgotPassword: ['auth', 'forgotPassword'] as const,
+    resetPassword: ['auth', 'resetPassword'] as const,
   },
   contacts: {
     create: ['contacts', 'create'] as const,

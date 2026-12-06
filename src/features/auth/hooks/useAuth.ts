@@ -3,7 +3,14 @@ import { useToast } from '../../../components/feedback';
 import { endSession, startSession, useSessionToken } from '../../../lib/auth';
 import { mutationKeys, queryKeys } from '../../../lib/query';
 import { authService } from '../../../services';
-import type { AuthResponse, LoginInput, RegisterInput, UpdateAccountInput } from '../../../types';
+import type {
+  AuthResponse,
+  ForgotPasswordInput,
+  LoginInput,
+  RegisterInput,
+  ResetPasswordInput,
+  UpdateAccountInput,
+} from '../../../types';
 
 /**
  * Hooks de cuenta y sesión.
@@ -49,6 +56,27 @@ export function useRegister() {
   return useMutation({
     mutationKey: mutationKeys.auth.register,
     mutationFn: (input: RegisterInput) => authService.register(input),
+    onSuccess,
+  });
+}
+
+/** «¿Olvidaste tu contraseña?»: pide el enlace por correo. */
+export function useForgotPassword() {
+  return useMutation({
+    mutationKey: mutationKeys.auth.forgotPassword,
+    mutationFn: (input: ForgotPasswordInput) => authService.forgotPassword(input),
+  });
+}
+
+/**
+ * Nueva contraseña con el enlace del correo. El servidor cierra todas las sesiones y devuelve una nueva:
+ * se guarda aquí, así la usuaria entra directo a la app.
+ */
+export function useResetPassword() {
+  const onSuccess = useStartSession();
+  return useMutation({
+    mutationKey: mutationKeys.auth.resetPassword,
+    mutationFn: (input: ResetPasswordInput) => authService.resetPassword(input),
     onSuccess,
   });
 }

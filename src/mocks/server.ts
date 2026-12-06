@@ -1,5 +1,12 @@
 import { env, LIMITS } from '../config/env';
-import { loginInputSchema, registerInputSchema, updateAccountInputSchema } from '../schemas/auth.schema';
+import {
+  forgotPasswordInputSchema,
+  loginInputSchema,
+  registerInputSchema,
+  resetPasswordInputSchema,
+  updateAccountInputSchema,
+} from '../schemas/auth.schema';
+import { ROUTES } from '../app/routes';
 import { contactInputSchema, contactPatchSchema } from '../schemas/contact.schema';
 import { sendAlertInputSchema } from '../schemas/alert.schema';
 import { settingsSchema } from '../schemas/settings.schema';
@@ -15,6 +22,7 @@ import type { z } from 'zod';
  * Endpoints:
  *   POST   /auth/register       POST /auth/login
  *   POST   /auth/logout         GET  /auth/me    PATCH /auth/me
+ *   POST   /auth/password/forgot  POST /auth/password/reset
  *   --- requieren Authorization: Bearer <token> ---
  *   GET    /contacts            PATCH /contacts/:id
  *   POST   /contacts            DELETE /contacts/:id
@@ -109,8 +117,49 @@ function openSession(userId: string) {
   return token;
 }
 
+const RESET_TTL_MS = 30 * 60_000;
+
 // ---- Cuentas y sesión (públicas) ----
-function authRoute(method: string, action: string | undefined, body: unknown, token?: string | null): MockResponse | null {
+function authRoute(
+  method: string,
+  action: string | undefined,
+  sub: string | undefined,
+  body: unknown,
+  token?: string | null,
+): MockResponse | null {
+  // «¿Olvidaste tu contraseña?». La API simulada no manda correos: el enlace va a la consola.
+  if (method === 'POST' && action === 'password' && sub === 'forgot') {
+    const parsed = forgotPasswordInputSchema.safeParse(body);
+    if (!parsed.success) return validationError(parsed.error);
+    const user = db.users.find((u) => u.email === parsed.data.email);
+    if (user) {
+      const resets = (db.resets ??= {});
+      for (const [t, r] of Object.entries(resets)) if (r.userId === user.id) delete resets[t];
+      const resetToken = createId('reset');
+      resets[resetToken] = { userId: user.id, expiresAt: new Date(Date.now() + RESET_TTL_MS).toISOString() };
+      persist();
+      const link = `${globalThis.location?.origin ?? ''}${ROUTES.resetPassword}#token=${resetToken}`;
+      console.info(`[API simulada] Correo para ${user.email}: abre este enlace para cambiar la contraseña:\n${link}`);
+    }
+    return ok(null, 204);
+  }
+
+  if (method === 'POST' && action === 'password' && sub === 'reset') {
+    const parsed = resetPasswordInputSchema.safeParse(body);
+    if (!parsed.success) return validationError(parsed.error);
+    const reset = db.resets?.[parsed.data.token];
+    const user = reset && new Date(reset.expiresAt).getTime() > Date.now() && db.users.find((u) => u.id === reset.userId);
+    if (!user) {
+      return fail(400, 'Este enlace ya no sirve: caducó o ya se usó. Pide uno nuevo para cambiar tu contraseña.');
+    }
+    user.password = parsed.data.password;
+    for (const t of Object.keys(db.resets ?? {})) if (db.resets![t]!.userId === user.id) delete db.resets![t];
+    for (const [t, id] of Object.entries(db.sessions)) if (id === user.id) delete db.sessions[t];
+    const newToken = openSession(user.id);
+    persist();
+    return ok({ user: toUser(user), token: newToken });
+  }
+
   if (method === 'POST' && action === 'register') {
     const parsed = registerInputSchema.safeParse(body);
     if (!parsed.success) return validationError(parsed.error);
@@ -284,10 +333,10 @@ function dataRoute(method: string, url: URL, body: unknown, user: MockUser, acco
 }
 
 function route(method: string, url: URL, body: unknown, token?: string | null): MockResponse {
-  const [resource, action] = url.pathname.split('/').filter(Boolean);
+  const [resource, action, sub] = url.pathname.split('/').filter(Boolean);
 
   if (resource === 'auth') {
-    const res = authRoute(method, action, body, token);
+    const res = authRoute(method, action, sub, body, token);
     if (res) return res;
   }
 

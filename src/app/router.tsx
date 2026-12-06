@@ -20,8 +20,10 @@ function PageFallback() {
 }
 
 /**
- * Dos ramas:
- * - Sin sesión (`GuestOnly` + `AuthLayout`): Entrar y Crear cuenta.
+ * Tres ramas:
+ * - Sin sesión (`GuestOnly` + `AuthLayout`): Entrar, Crear cuenta y Recuperar contraseña.
+ * - Con o sin sesión (`AuthLayout`): Nueva contraseña, la que abre el enlace del correo. Debe funcionar
+ *   aunque haya una sesión abierta en este dispositivo.
  * - Con sesión (`RequireAuth` + `AppLayout`): el resto de la app. Sin token redirige a Entrar
  *   recordando a dónde se iba.
  */
@@ -40,7 +42,22 @@ export const router = createBrowserRouter([
             path: ROUTES.register,
             lazy: () => import('../features/auth/RegisterPage').then((m) => ({ Component: m.RegisterPage })),
           },
+          {
+            path: ROUTES.forgotPassword,
+            lazy: () => import('../features/auth/ForgotPasswordPage').then((m) => ({ Component: m.ForgotPasswordPage })),
+          },
         ],
+      },
+    ],
+  },
+  {
+    element: <AuthLayout />,
+    HydrateFallback: PageFallback,
+    errorElement: <RouteError />,
+    children: [
+      {
+        path: ROUTES.resetPassword,
+        lazy: () => import('../features/auth/ResetPasswordPage').then((m) => ({ Component: m.ResetPasswordPage })),
       },
     ],
   },
