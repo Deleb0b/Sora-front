@@ -29,6 +29,11 @@ export interface MockDb {
   users: MockUser[];
   /** token → id de la usuaria */
   sessions: Record<string, string>;
+  /**
+   * Enlaces para restablecer la contraseña: token → usuaria y vencimiento. Opcional porque las bases
+   * guardadas en localStorage antes de esta función no lo tienen.
+   */
+  resets?: Record<string, { userId: string; expiresAt: string }>;
   /** id de la usuaria → sus datos */
   data: Record<string, MockAccountData>;
 }

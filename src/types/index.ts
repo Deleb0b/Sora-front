@@ -6,10 +6,14 @@ export type { SosAlert, AlertPage, AlertStatus, SendAlertInput, DeliverySummary 
 export type { Settings, SettingsFormValues } from '../schemas/settings.schema';
 export type {
   AuthResponse,
+  ForgotPasswordFormValues,
+  ForgotPasswordInput,
   LoginFormValues,
   LoginInput,
   RegisterFormValues,
   RegisterInput,
+  ResetPasswordFormValues,
+  ResetPasswordInput,
   UpdateAccountFormValues,
   UpdateAccountInput,
   User,

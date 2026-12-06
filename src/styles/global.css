@@ -627,6 +627,20 @@ main:focus:not(:focus-visible) {
   margin: 0;
 }
 
+.auth-forgot {
+  margin: 0;
+  text-align: right;
+}
+
+/* Enlace de texto («¿Olvidaste tu contraseña?»): 44 px de alto para tocarlo fácil con el dedo. */
+.auth-link {
+  display: inline-block;
+  min-height: 44px;
+  line-height: 44px;
+  font-weight: 700;
+  color: var(--sora-color-text-link, #c23b47);
+}
+
 .auth-demo,
 .auth-emergency {
   margin: 0;

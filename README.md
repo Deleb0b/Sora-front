@@ -52,6 +52,8 @@ soraMock.vincularTelegram()  // simula que los contactos pendientes vincularon T
 |---|---|---|
 | `/entrar` | Entrar | Correo y contraseña; vuelve a la vista que se quería abrir |
 | `/crear-cuenta` | Crear cuenta | Nombre, correo y contraseña; la red empieza vacía |
+| `/recuperar-contrasena` | Recuperar contraseña | Pide el correo y manda un enlace para elegir una nueva (desde «¿Olvidaste tu contraseña?» en Entrar) |
+| `/restablecer-contrasena#token=…` | Nueva contraseña | La abre el enlace del correo; al guardar entra directo a la app |
 | `/` | Inicio | Botón SOS (mantener presionado), resumen de a quién y qué se envía, última alerta; tras enviar: «Estoy a salvo» (avisa a la red), «Llamar al 911» y «Avisar también desde mi WhatsApp» |
 | `/historial` | Historial | Alertas enviadas, agrupadas por mes, con paginación por cursor y el resultado del envío por Telegram |
 | `/red` | Mi red | Contactos de emergencia: nombre, teléfono opcional y relación; agregar, editar, marcar como principal y eliminar. Las alertas llegan **por Telegram**: cada tarjeta dice si el contacto ya vinculó Telegram y, si no, ofrece **«Compartir enlace»** y **«Copiar enlace»** (el contacto lo abre y pulsa «Iniciar» en el bot). La lista se refresca sola mientras haya alguien pendiente. Las funciones del teléfono (llamadas, WhatsApp/SMS) aparecen como **«En proceso»** |
@@ -76,6 +78,12 @@ soraMock.vincularTelegram()  // simula que los contactos pendientes vincularon T
 - **Pantalla de bienvenida** (Entrar / Crear cuenta) según el Manual de Identidad: logotipo vertical (variante B)
   con la promesa «Tu red, siempre contigo», combinación Cálida, Coral solo en la acción principal y Violeta Voz en
   la secundaria («Crear cuenta» / «Entrar»).
+- **Recuperar la contraseña**: «¿Olvidaste tu contraseña?» en Entrar lleva el correo ya escrito a
+  `/recuperar-contrasena`. Sora-back manda un correo con `/restablecer-contrasena#token=…`; el token va después
+  de `#` (no llega a ningún servidor) y la página lo quita de la barra de direcciones al leerlo. La confirmación
+  no dice si el correo tiene cuenta. Al guardar la nueva contraseña el servidor cierra todas las sesiones y
+  devuelve una nueva, así que se entra directo. Esa ruta no usa `GuestOnly`: el enlace funciona aunque haya una
+  sesión abierta. Con la API simulada el enlace aparece en la consola del navegador.
 - Las pantallas sin sesión mantienen la salida de emergencia: enlace para **llamar al 911**.
 - Accesibilidad: `autocomplete` correcto para gestores de contraseñas, opción **Mostrar contraseña**, y tras un
   error de datos incorrectos la contraseña se vacía y recibe el foco.
@@ -244,7 +252,7 @@ src/
 
 - La API simulada guarda todo en `localStorage`, contraseñas incluidas en texto plano: es solo para demostración.
   Sora-back es la API real con los mismos endpoints.
-- Todavía no hay recuperar ni cambiar contraseña.
+- Todavía no se puede cambiar la contraseña desde Ajustes (solo con «¿Olvidaste tu contraseña?»).
 - Los avisos a la red los envía Sora-back **por Telegram**; la API simulada no envía nada (en la consola,
   `soraMock.vincularTelegram()` simula que los contactos pendientes pulsaron «Iniciar»). WhatsApp y SMS están
   «en proceso». «Avisar también desde mi WhatsApp» solo abre WhatsApp con el mensaje escrito: la usuaria elige el
