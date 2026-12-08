@@ -94,6 +94,7 @@ export function ContactForm({ defaultValues, onSubmit, onCancel, isPending, subm
 
         <Input
           label="Teléfono"
+          required
           type="tel"
           inputMode="tel"
           autoComplete="tel"
